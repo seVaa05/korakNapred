@@ -176,43 +176,42 @@ import { decks } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { isUuid, handleError } from "@/lib/http";
 import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
- 
+import type { NextRequest } from "next/server";
+
 // DELETE /api/decks/[id]
 // Briše špil sa zadatim ID-jem. Sme svaki prijavljen korisnik.
-export async function DELETE(
-  _req: Request,
+export const DELETE = async (
+  _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
-) {
+) => {
   try {
     // Prvo proveravamo prijavu. Gost dobija 401.
     await requireUser();
- 
+
     // Next.js 15: params je Promise, pa ga čekamo.
-    const { id } = await params;
- 
+    const id = (await params).id;
+
     // Neispravan UUID daje 400.
     if (!isUuid(id)) {
-      return NextResponse.json({ error: "Neispravan ID." }, { status: 400 });
+      return Response.json({ error: "Neispravan ID." }, { status: 400 });
     }
- 
-    // Brišemo samo red sa tim ID-jem. returning vraća obrisani red.
-    // Ako nema ništa obrisano (ne postoji ili je već obrisano), vraćamo 404.
+
+    // Brišemo samo špil sa tim ID-jem. Ako nema obrisanog reda, 404.
     const deleted = await db
       .delete(decks)
       .where(eq(decks.id, id))
       .returning({ id: decks.id });
- 
+
     if (deleted.length === 0) {
-      return NextResponse.json({ error: "Špil ne postoji." }, { status: 404 });
+      return Response.json({ error: "Špil ne postoji." }, { status: 404 });
     }
- 
+
     // Uspeh je 200 i { ok: true }.
-    return NextResponse.json({ ok: true }, { status: 200 });
+    return Response.json({ ok: true });
   } catch (error) {
     return handleError(error);
   }
-}`
+};`
  
 const GIT_STEPS = `git checkout -b p3-vezba
  
@@ -268,4 +267,3 @@ export function AboutPage() {
     </section>
   )
 }
- 
