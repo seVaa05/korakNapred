@@ -211,7 +211,24 @@ export const DELETE = async (
   } catch (error) {
     return handleError(error);
   }
-};`
+};
+
+async function handleDelete(id: number) {
+    // TODO D2: poslati DELETE za izabranu knjigu i ažurirati listu samo nakon uspeha.
+    setError("");
+    try {
+      const response = await fetch("/api/books/{id}", { method: "DELETE" });
+      if (!response.ok) {
+        throw new Error("Brisanje nije uspelo.");
+      }
+      setBooks(prev => prev.filter(book => book.id !== id));
+    } catch {
+      setError("Brisanje nije uspelo.");
+    }
+  }
+
+
+`
  
 const GIT_STEPS = `git checkout -b p3-vezba
  
