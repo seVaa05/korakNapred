@@ -228,6 +228,48 @@ async function handleDelete(id: number) {
   }
 
 
+export async function POST(request: Request) {
+  const data = bookInput(await readJson(request));
+  if (!data) return invalidData();
+  try {
+    const [created] = await db.insert(books).values(data).returning();
+    return Response.json(created, { status: 201 });
+  } catch (error) {
+    if (dbErrorCode(error) === "23503") return missingGenre();
+    throw error;
+  }
+}
+
+
+export async function PUT(request: Request, context: Context) {
+  const id = parseRouteId((await context.params).id);
+  if (id === null) return Response.json(
+  { error: "Neispravan ID." },
+  { status: 400 }
+);
+  const data = bookInput(await readJson(request));
+  if (!data) return Response.json(
+  { error: "Neispravni podaci." },
+  { status: 400 }
+);
+  try {
+    const [updated] = await db.update(books).set(data).where(eq(books.id, id)).returning();
+    if (!updated) return Response.json(
+    { error: "Knjiga nije pronađena." },
+    { status: 404 }
+  );
+    return Response.json(updated);
+  } catch (error) {
+    if (dbErrorCode(error) === "23503") return Response.json(
+    { error: "Žanr nije pronađen." },
+    { status: 400 }
+  );
+    throw error;
+  }
+}
+
+
+
 `
  
 const GIT_STEPS = `git checkout -b p3-vezba
